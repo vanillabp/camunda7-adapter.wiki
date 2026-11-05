@@ -3,7 +3,7 @@ Your workflow aggregate shares values, and this engine has to store them. It sto
 variable. Then a serialization format decides what a model reads. It also decides what happens to running workflows
 when you rename a class.
 
-Every adapter wiki answers the four questions below, in the same order. So you can compare two BPMS side by side: [Camunda 8](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/wiki/What-becomes-of-a-shared-value)
+Every adapter wiki answers the four questions below, in the same order. So you can compare two BPMS side by side: [Camunda 8](https://github.com/vanillabp/camunda8-adapter/wiki/What-becomes-of-a-shared-value)
 and the [Process-Engine-API](https://github.com/vanillabp/process-engine-api-adapter/wiki/What-becomes-of-a-shared-value).
 
 1. [What the platform decided before the BPMS sees anything](#what-the-platform-decided-before-the-bpms-sees-anything)<br>
@@ -17,7 +17,7 @@ and the [Process-Engine-API](https://github.com/vanillabp/process-engine-api-ada
    Java serialization, what it charges for a blob in Cockpit, and the cheaper way round all of it.
 
 This page is about the way out, from your aggregate to the engine. The way in is what a `@TaskParam` of your method
-reads back. It is described in [What a `@TaskParam` reads here](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/README.md#what-a-taskparam-reads-here).
+reads back. It is described in [What a `@TaskParam` reads here](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md#what-a-taskparam-reads-here).
 When the values are handed over is described in [What reaches the engine](Configuration#what-reaches-the-engine).
 
 ## What the platform decided before the BPMS sees anything
@@ -41,7 +41,7 @@ Everything else becomes an object variable, and **an object variable is stored i
 engine is told to use**. Two kinds of value end up there. One is a nested value, which is a map or a list after the
 flattening above. The other is a number this engine has no type for: a `BigDecimal`, a `BigInteger` or a `Float`.
 These keep their class and are not widened to a double. That is the value your code holds, and the value VanillaBP 1
-gave your models [(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#16-a-number-the-engine-has-no-variable-type-for-keeps-its-class).
+gave your models [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#16-a-number-the-engine-has-no-variable-type-for-keeps-its-class).
 
 ### What this adapter tells the startup check
 
@@ -189,7 +189,7 @@ dataformat which keeps the scale, the warning goes away.
 ## What it costs to configure nothing
 
 Without a format, the engine uses its own default, Java serialization. That is a bad place to end up
-[(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#9-a-nested-shared-value-travels-in-the-engines-own-serialization-format):
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#9-a-nested-shared-value-travels-in-the-engines-own-serialization-format):
 
 - Cockpit shows a base64 blob instead of the data. So nobody who operates the workflows can read what a decision
   was based on.

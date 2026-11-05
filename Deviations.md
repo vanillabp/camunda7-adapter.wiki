@@ -1,6 +1,6 @@
 This page lists where this adapter does not deliver what VanillaBP promises on every platform. Each entry names the
 gap and, if there is one, what will close it. Each entry also links the full explanation in the adapter's
-[`README.md`](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/README.md).
+[`README.md`](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md).
 
 Everything not listed here works as the [VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki)
 describes it. An engine on its own datasource is not a deviation but a documented mode, see
@@ -35,7 +35,7 @@ task, named by its element id or its topic
 ([a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)).
 If such a task is in a version the engine ALREADY holds, the adapter only logs a warning which names the version.
 That model is only read, and nobody can change it any more.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/README.md#external-tasks)
+[Details](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md#external-tasks)
 
 ## A job due later waits for the next acquisition cycle
 
@@ -127,7 +127,7 @@ Everywhere else in these wikis, the word cancel means something different, `canc
 An engine with history level `none` records no activities. So `getWorkflowHistory` reports the definition the
 workflow runs on and a `null` element history. In the SPI that `null` is documented as "not supported by the
 underlying BPMS". It follows from your engine's history configuration, and a higher history level solves it.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/README.md#viewing-workflows)
+[Details](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md#viewing-workflows)
 
 ## An overdue open task is only reported
 
@@ -178,8 +178,8 @@ So five handlers and their side effects share one transaction, and the work of t
 the fifth. The deployment warns about this for every compensation throw event it finds. The warning names the event
 and the handlers it starts. It is a warning and not a refusal, because the model is right and no flag of this
 adapter changes what the engine does.
-[(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#5-the-adapter-changes-the-bpmn-it-deploys-and-only-in-ways-the-models-author-can-predict)
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/README.md#a-compensation-runs-in-one-transaction)
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#5-the-adapter-changes-the-bpmn-it-deploys-and-only-in-ways-the-models-author-can-predict)
+[Details](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md#a-compensation-runs-in-one-transaction)
 
 What you can change is the handler. Write it so that running it twice does no harm. Keep work which this engine
 cannot roll back out of it, above all a call to another system. Camunda 8 hands out a job per handler, so it is
@@ -195,14 +195,14 @@ in the BPMN schema file the jar ships, in no class of it, and `BpmnParse` reads 
 alone.
 
 Neither Camunda engine implements the marker, and both keep quiet about it. That is why the same entry is on the
-[Camunda 8 Deviations page](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/wiki/Deviations#a-standard-loop-is-refused-while-deploying).
+[Camunda 8 Deviations page](https://github.com/vanillabp/camunda8-adapter/wiki/Deviations#a-standard-loop-is-refused-while-deploying).
 
 The adapter closes the gap. If a `@WorkflowService` class claims the process, the adapter refuses a model with a
 standard loop while deploying it, and the boot ends there. The message names the activity, the BPMN process and the
 workflow module. It also names the two forms which do repeat an activity: a loop in the sequence flow, or a
 multi-instance activity, where `@MultiInstanceElement`, `@MultiInstanceIndex` and `@MultiInstanceTotal` work. Such a
 model deployed in version 1, and it does not deploy any more, see
-[the upgrade notes](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/UPGRADE.md#a-standard-loop-in-your-model-ends-the-boot).
+[the upgrade notes](https://github.com/vanillabp/camunda7-adapter/blob/main/UPGRADE.md#a-standard-loop-in-your-model-ends-the-boot).
 A process nobody claims is somebody else's model, and the adapter does not look at it.
 
 A version the engine already holds cannot be changed, so it is not refused. If workflows still run on such a
@@ -222,7 +222,7 @@ definition, the BPMN process, the element and the workflow module. It also names
 attribute. To fix it, rename the task definition in the BPMN and in the `@WorkflowTask` method, rename the bean or
 the attribute, or keep the attribute away from the engine with `@NoSyncWithBPMS`. A version 1 application with
 such a bean no longer starts, see
-[the upgrade notes](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/UPGRADE.md#a-bean-or-a-shared-attribute-named-like-a-task-definition-ends-the-boot).
+[the upgrade notes](https://github.com/vanillabp/camunda7-adapter/blob/main/UPGRADE.md#a-bean-or-a-shared-attribute-named-like-a-task-definition-ends-the-boot).
 Its method never ran in version 1 either.
 
 The check only knows the names which exist at the start. A process variable which the model or your code creates
@@ -236,10 +236,10 @@ wired by the element id is checked like a task definition, because the engine re
 The Quarkus extension does not support native images. The engine stack uses a lot of reflection: MyBatis, JUEL,
 scripting, and creating delegates by reflection. Camunda never supported native images, and neither do the forks.
 So this will not change.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/README.md#quarkus-jvm-mode-only)
+[Details](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md#quarkus-jvm-mode-only)
 
 ## Quarkus: no Cockpit, Tasklist and Admin
 
 Camunda's web applications are a servlet application built on Spring, so
 [they run on Spring Boot only](Cockpit-Tasklist-and-Admin). Nothing equivalent is planned for Quarkus.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/README.md#camundas-web-applications)
+[Details](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md#camundas-web-applications)

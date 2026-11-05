@@ -19,7 +19,7 @@ Some operations move a workflow forward: starting it, completing or cancelling a
 broadcasting a signal, pushing the changed aggregate. They run **after your transaction has committed**, through
 VanillaBP's [phase-two outbox](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#configure-the-transaction-outbox).
 Your call writes the outbox entry in the same transaction as your business data. Right after the commit, the entry
-is sent on. [(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#2-a-workflow-is-progressed-after-the-callers-commit)
+is sent on. [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#2-a-workflow-is-progressed-after-the-callers-commit)
 
 What your call still does at once is **ask**. An embedded engine answers from your own transaction, exactly and at
 no cost. So these calls still fail where you made them, and not later in a log file:
@@ -46,7 +46,7 @@ later: soon at first, then less often, at most every 30 seconds. Once the time-t
 your call, the entry is blocked. Its reason names the message, the aggregate, the time-to-live and how long it
 waited. A correlation which waits does not hold up the other operations of the workflow. They pass it, so a later
 operation may reach the engine first. A Camunda 8 cluster which keeps a message behaves the same way.
-[(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md)
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md)
 
 There is no window here in which a repeated message is dropped, unlike on Camunda 8. The outbox sends every entry
 once.
@@ -92,12 +92,12 @@ process would move forward while your data rolls back, a ghost progress. With th
 While the engine shares your datasource, it still **delivers** tasks inside its own transaction. Your
 `@WorkflowTask` method, the aggregate it changes and the engine's state commit or roll back together. If the engine
 retries a job, that proves nothing was committed. That is why nothing is deduplicated in this mode, see
-[Configuration](Configuration). [(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#6-a-task-handler-runs-inside-the-engines-own-job-transaction)
+[Configuration](Configuration). [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#6-a-task-handler-runs-inside-the-engines-own-job-transaction)
 
 VanillaBP still writes a record of such a delivery, but the record does not answer a repetition. It says which BPMS
 holds the task and which kind of id the task has. A later call about that task reads this. See
 [what a record of a delivery is for](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-repeated-delivery-does-not-run-your-handler-again).
-[(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#6-a-task-handler-runs-inside-the-engines-own-job-transaction)
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#6-a-task-handler-runs-inside-the-engines-own-job-transaction)
 
 ## What an engine on its own datasource changes here
 
