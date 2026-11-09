@@ -15,7 +15,7 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
 [Migrating from VanillaBP 1 to 2](https://github.com/vanillabp/adapter-platform-integration/wiki/Migrating-from-version-1#key-by-key).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
-   Every key of `vanillabp.adapters.<adapter-id>.*`, what a handler may assume about its thread, how an idle engine goes quiet, and how to create the engine tables yourself.
+   Every key of `vanillabp.adapters.<adapter-id>.*`, what a handler may assume about its thread, how an idle engine goes quiet, how to create the engine tables yourself, and which settings of the engine have no key.
 1. [The BPMN model for Camunda 7](#the-bpmn-model-for-camunda-7)<br>
    What your model has to carry so this engine wires it, and what the adapter adds for you. Which process a
    message starts, what a task of a called process learns about its iteration, and the listeners the adapter
@@ -113,6 +113,20 @@ The embedded engine owns the transaction while it delivers a task, whichever dat
 So the conflict fails THAT transaction and VanillaBP never sees it. The platform logs a guiding message for a
 conflict in a transaction of its own, but that message does not appear here. Cockpit shows the incident instead.
 
+
+### Engine settings without a key
+
+The adapter passes on only some settings of the engine. The file
+[`client-configuration-inventory.yml`](https://github.com/vanillabp/camunda7-adapter/blob/main/client-configuration-inventory.yml)
+in the repository lists all of them. For each setting it says which key of this page sets it, that the adapter
+sets it itself, or why you do not need it. You can still reach a setting without a key with a
+`ProcessEnginePlugin`: as a bean on Spring Boot, or under `engine-plugins` on both platforms, see
+[Telling the engine about the dataformat](What-becomes-of-a-shared-value#telling-the-engine-about-the-dataformat).
+
+When a new Camunda version brings a setting which the file does not list, a check opens an issue labelled
+`client-configuration` in the repository. You find these issues in the
+[project of the Camunda 7 adapter](https://github.com/orgs/vanillabp/projects/3). If you need one of these settings,
+say so there.
 
 ### What a handler may assume about its thread
 
