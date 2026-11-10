@@ -414,6 +414,9 @@ workflow either. Camunda 7 keeps them in the executions of the calling process. 
 called process passes them like any other variable. Only the adapter's report ends at that boundary. It ends
 there because this is where the two business cases can be told apart.
 
+A workflow which version 1 of VanillaBP started keeps running on the model version 1 deployed. The adapter treats
+its call activities the same way, so its tasks in a called process learn the iteration of their caller as well.
+
 The adapter also reads a call activity which names the process to call in an expression. The process behind it is
 chosen while your workflow runs, so the adapter asks about the aggregate at that time, not when the model is
 deployed. Your model needs nothing for that, and it does not matter which of the two ways names the called
@@ -856,10 +859,11 @@ version deploys a workflow module with the module's own id as the deployment nam
 
 - a definition from a deployment named after your workflow module is your own history, including what version 1
   left behind. You are not told about it;
-- a definition deployed under another name is reported, and the deployment source says how sure VanillaBP is. A
-  source of `camunda7:<adapter-id>` means another adapter id or another workflow module. This may be your own
-  application during a BPMS migration, and the warning says that it cannot tell. Any other source was written by
-  something else, a modeller or an application deploying its own models, and the finding is certainly foreign;
+- a definition deployed under another name is reported, and the deployment source says how sure VanillaBP is.
+  VanillaBP writes `<adapter-id>:<workflow-module-id>` into the source. A source of that form means another adapter
+  id or another workflow module. This may be your own application during a BPMS migration, and the warning says
+  that it cannot tell. Any other source was written by something else, a modeller or an application deploying its
+  own models, and the finding is certainly foreign;
 - a second application which deploys a workflow module with the same id stays invisible. No column of the
   engine's deployment table names an application.
 
