@@ -15,7 +15,7 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
 [Migrating from VanillaBP 1 to 2](https://github.com/vanillabp/adapter-platform-integration/wiki/Migrating-from-version-1#key-by-key).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
-   Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, and why a key of Camunda's Spring Boot starter ends the boot. What a handler may assume about its thread, how an idle engine goes quiet, and how to create the engine tables yourself.
+   Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, what an engine plugin may not change, and why a key of Camunda's Spring Boot starter ends the boot. What a handler may assume about its thread, how an idle engine goes quiet, and how to create the engine tables yourself.
 1. [The BPMN model for Camunda 7](#the-bpmn-model-for-camunda-7)<br>
    What your model has to carry so this engine wires it, and what the adapter adds for you. Which process a
    message starts, what a task of a called process learns about its iteration, also in a workflow VanillaBP 1
@@ -189,6 +189,7 @@ A plugin may still change every other setting. It may also add a parse listener 
 to the adapter's, as many plugins do. It may not remove the adapter's. The history level has a key of its own,
 so a plugin may set it without the switch. This holds for a plugin bean and for a plugin under `engine-plugins`,
 on Spring Boot and on Quarkus.
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#61-an-engine-plugin-which-changes-a-setting-the-adapter-sets-ends-the-start-unless-a-key-allows-it)
 
 ### Keys of Camunda's Spring Boot starter end the boot
 
@@ -1026,6 +1027,7 @@ same datasource in these checks. On Spring Boot the checks compare the datasourc
 the key. So an id without the key which runs on a `camundaBpmDataSource` and an id with
 `data-source-name: camundaBpmDataSource` share one datasource. The same goes for an id which names the default
 datasource by its bean name, such as `dataSource`, next to an id without the key.
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#60-a-bean-camundabpmdatasource-is-the-engines-datasource-as-in-version-1-and-the-engine-behaves-by-the-datasource-it-really-gets)
 
 Setting up datasources is the application's job, on purpose: **VanillaBP never builds its own connection pool**.
 The key `data-source-name` is the same on both platforms. Only what it refers to differs.
