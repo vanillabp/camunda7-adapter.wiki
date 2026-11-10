@@ -155,6 +155,24 @@ When a new Camunda version brings a setting which the file does not list, a chec
 [project of the Camunda 7 adapter](https://github.com/orgs/vanillabp/projects/3). If you need one of these settings,
 say so there.
 
+### Keys of Camunda's Spring Boot starter end the boot
+
+VanillaBP 1 let Camunda's Spring Boot starter build the engine, and the starter read the keys below
+`camunda.bpm`. Version 2 builds the engine itself and reads only the keys on this page. A `camunda.bpm.*` key left
+in your configuration would change nothing. So on Spring Boot it ends the boot, and the message names every such
+key with what to write instead:
+
+```
+The configuration still has keys of Camunda's Spring Boot starter, which VanillaBP 1 used to build the engine. ...
+  - 'camunda.bpm.history-level': Write 'vanillabp.adapters.camunda7.history-level' instead.
+  - 'camunda.bpm.job-execution.max-pool-size': Version 2 has no key for this yet. Set the value in a
+    ProcessEnginePlugin bean of your application. VanillaBP hands every such bean to its engines.
+```
+
+A key is found in every spelling Spring Boot accepts, as an environment variable like `CAMUNDA_BPM_HISTORY_LEVEL`
+too. With the module of [Cockpit, Tasklist and Admin](Cockpit-Tasklist-and-Admin), `camunda.bpm.webapp.*` and
+`camunda.bpm.enabled` are read, and they may stay.
+
 ### What a handler may assume about its thread
 
 Camunda 7 runs inside your application, and it delivers work in two ways. A workflow which a caller starts or
@@ -854,9 +872,17 @@ the engine does not answer a question, the start goes on and says so at DEBUG le
 The engine runs on the application's **default datasource**. This is what an embedded engine promises: engine
 state commits and rolls back together with your business data, without any configuration.
 
-As soon as the application provides **more than one datasource**, VanillaBP does not guess. Not even a `@Primary`
-bean decides it, because an embedded engine writes its `ACT_*` tables into whatever database it gets. The boot
-fails with a guiding message listing the available datasources, and `data-source-name` names the one to use.
+An application of VanillaBP 1 may have a `DataSource` bean called **`camundaBpmDataSource`**. The engine runs on
+that one instead, as it did in version 1. A bean called `camundaBpmTransactionManager` is the engine's transaction
+manager in the same way. Both count by their name or by a `@Qualifier` of that name, and only where the adapter id
+has no `data-source-name` or the value `default`. A line in the startup log says which datasource and which
+transaction manager the engine got.
+
+As soon as the application provides **more than one datasource**, and none of them is `camundaBpmDataSource`,
+VanillaBP does not guess. Not even a `@Primary` bean decides it, because an embedded engine writes its `ACT_*`
+tables into whatever database it gets. The boot fails with a guiding message listing the available datasources,
+and `data-source-name` names the one to use. A bean declared with `defaultCandidate = false` does not count here,
+because Spring Boot keeps its own default datasource next to it.
 
 The application's default datasource has no name of its own, so you name it with the **reserved value `default`**:
 
@@ -870,9 +896,12 @@ vanillabp:
       data-source-name: legacy    # a second, application-provided datasource
 ```
 
-With `default` the engine shares the application's datasource. This is what makes task delivery run in one
-transaction with your business data. Any other name is a separate datasource, and an engine there **cannot join
-your transaction at all**. Its commands commit on a transaction manager inside the adapter. For operations which
+With `default`, and without a `camundaBpmDataSource`, the engine shares the application's datasource. This is what makes task delivery run in one
+transaction with your business data. Any other name is a separate datasource, and so is a `camundaBpmDataSource`
+which is not the application's default datasource. The application's default datasource is the one Spring injects
+by type: the only one, or the `@Primary` one. Such an engine gets a transaction manager of the adapter's own, unless
+there is a `camundaBpmTransactionManager`. An engine on a separate datasource **cannot join your
+transaction at all**. Its commands commit on that transaction manager, not on yours. For operations which
 move a workflow forward, the difference no longer matters. Every adapter id runs them after the commit, through
 the
 [phase-two outbox](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#configure-the-transaction-outbox).
