@@ -1071,6 +1071,35 @@ One effect of the embedded engine is worth knowing. If your models did not chang
 but it still reports the version it runs on. So the check runs on every start, not only on a start which changed
 a model.
 
+### Which jobs a node fetches, also during a rolling update
+
+The engine works deployment-aware. Its job executor fetches a timer, an asynchronous continuation or a retry
+only if the deployment it belongs to is registered with this engine. VanillaBP 1 recommended this setting in its
+README. In 2.0 it is always on, and there is no key to switch it off.
+
+At every start the adapter registers every deployment of your workflow module: the one this start made, or the
+unchanged one it found, and every one before it. A deployment belongs to the module if its name is the module's
+id and it sits in the module's tenant. The source column of a deployment is not looked at. The deployments
+VanillaBP 1 made follow the same rule, so the workflows started under version 1 keep running after the upgrade,
+and workflows on older versions get their jobs after every restart.
+
+Now think of a rolling update. Nodes with the old release and nodes with the new one run on one database. The
+new release deploys version 2 of a process, which has a new service task. A node with the old release started
+before that deployment existed, so it never registered it. It leaves the jobs of version 2 to the new nodes,
+which have the method for the new task. Without the setting, an old node may fetch such a job. Its method is
+missing, so the job fails three times right away and ends in an incident. Once every node runs the new release,
+each of them fetches the jobs of all versions.
+
+A few things follow from this:
+
+- Your nodes do not fetch the jobs of a deployment somebody else made in the same database, like another
+  application or a script. A model deployed through Cockpit or the REST API is fetched only by the node which
+  took the request, and only until that node restarts. Deploy your models through your workflow module.
+- A version you faded out with `outfaded-versions` stays registered. Its workflows still need their timers, and
+  the registration costs nothing.
+- Jobs which belong to no deployment, like history cleanup and batches, are fetched by every node. That is how
+  the engine does it.
+
 ### Which methods a workflow of an older version reaches
 
 Camunda 7 runs a workflow on the model it was started with, even after you deployed a newer one. Say
