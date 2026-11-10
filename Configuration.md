@@ -15,11 +15,11 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
 [Migrating from VanillaBP 1 to 2](https://github.com/vanillabp/adapter-platform-integration/wiki/Migrating-from-version-1#key-by-key).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
-   Every key of `vanillabp.adapters.<adapter-id>.*`, what a handler may assume about its thread, how an idle engine goes quiet, how to create the engine tables yourself, and which settings of the engine have no key.
+   Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, and why a key of Camunda's Spring Boot starter ends the boot. What a handler may assume about its thread, how an idle engine goes quiet, and how to create the engine tables yourself.
 1. [The BPMN model for Camunda 7](#the-bpmn-model-for-camunda-7)<br>
    What your model has to carry so this engine wires it, and what the adapter adds for you. Which process a
-   message starts, what a task of a called process learns about its iteration, and the listeners the adapter
-   serves only if you ask for it.
+   message starts, what a task of a called process learns about its iteration, also in a workflow VanillaBP 1
+   started, and the listeners the adapter serves only if you ask for it.
 1. [Decision tables](#decision-tables)<br>
    How a business rule task finds the decision your module brought, and what your code gets back. What an
    application next to the Operaton adapter has to switch.
@@ -32,12 +32,13 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
    start asks the engine about the names you deploy, and when two workflow modules with one BPMN process id
    stop the boot.
 1. [Choosing the datasource](#choosing-the-datasource)<br>
-   Which datasource the engine runs on, and what a datasource of its own changes about duplicate deliveries.
+   Which datasource the engine runs on, a `camundaBpmDataSource` of VanillaBP 1 included, and what a datasource of
+   its own changes about duplicate deliveries.
 1. [Several engines side by side](#several-engines-side-by-side)<br>
    Two adapter ids of this type in one application, per platform, and the case where they share one datasource.
 1. [The versions this engine still holds](#the-versions-this-engine-still-holds)<br>
-   What the boot checks about older process versions, which methods a workflow of an older version reaches, and
-   how to stop the check for versions you retired.
+   What the boot checks about older process versions, which jobs a node fetches, also during a rolling update,
+   which methods a workflow of an older version reaches, and how to stop the check for versions you retired.
 
 ## The adapter's properties
 
@@ -140,6 +141,7 @@ message which names the key, your level and the level in the database.
 
 The ids have no key. The adapter always uses Camunda's `StrongUuidGenerator`. If you need another id generator,
 set it with a `ProcessEnginePlugin`, see [Engine settings without a key](#engine-settings-without-a-key).
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#58-the-engine-keeps-the-history-level-and-the-ids-of-version-1)
 
 ### Engine settings without a key
 
@@ -416,6 +418,7 @@ there because this is where the two business cases can be told apart.
 
 A workflow which version 1 of VanillaBP started keeps running on the model version 1 deployed. The adapter treats
 its call activities the same way, so its tasks in a called process learn the iteration of their caller as well.
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#22-the-multi-instance-chain-crosses-a-call-activity-and-the-deployed-model-says-where-it-may)
 
 The adapter also reads a call activity which names the process to call in an expression. The process behind it is
 chosen while your workflow runs, so the adapter asks about the aggregate at that time, not when the model is
@@ -881,6 +884,7 @@ that one instead, as it did in version 1. A bean called `camundaBpmTransactionMa
 manager in the same way. Both count by their name or by a `@Qualifier` of that name, and only where the adapter id
 has no `data-source-name` or the value `default`. A line in the startup log says which datasource and which
 transaction manager the engine got.
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#60-a-bean-camundabpmdatasource-is-the-engines-datasource-as-in-version-1-and-the-engine-behaves-by-the-datasource-it-really-gets)
 
 As soon as the application provides **more than one datasource**, and none of them is `camundaBpmDataSource`,
 VanillaBP does not guess. Not even a `@Primary` bean decides it, because an embedded engine writes its `ACT_*`
@@ -1108,7 +1112,9 @@ a model.
 
 The engine works deployment-aware. Its job executor fetches a timer, an asynchronous continuation or a retry
 only if the deployment it belongs to is registered with this engine. VanillaBP 1 recommended this setting in its
-README. In 2.0 it is always on, and there is no key to switch it off.
+README, but it was off unless you set `camunda.bpm.job-execution.deployment-aware: true`. In 2.0 it is always on,
+and there is no key to switch it off.
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#59-the-job-executor-fetches-the-jobs-of-this-applications-workflow-modules-every-version-of-them)
 
 At every start the adapter registers every deployment of your workflow module: the one this start made, or the
 unchanged one it found, and every one before it. A deployment belongs to the module if its name is the module's
