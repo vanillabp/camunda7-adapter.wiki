@@ -173,7 +173,9 @@ The configuration still has keys of Camunda's Spring Boot starter, which Vanilla
 
 A key is found in every spelling Spring Boot accepts, as an environment variable like `CAMUNDA_BPM_HISTORY_LEVEL`
 too. With the module of [Cockpit, Tasklist and Admin](Cockpit-Tasklist-and-Admin), `camunda.bpm.webapp.*` and
-`camunda.bpm.enabled` are read, and they may stay.
+`camunda.bpm.enabled` are read, and they may stay. The same goes for `camunda.bpm.client.*` with Camunda's starter
+of the external task client, `camunda-bpm-spring-boot-starter-external-task-client`, which an application may use
+next to the adapter for the external tasks of another engine.
 
 ### What a handler may assume about its thread
 
