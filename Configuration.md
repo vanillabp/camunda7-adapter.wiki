@@ -92,6 +92,7 @@ vanillabp:
 | `db-metrics-reporting` | follows the key above | whether the engine's metrics reporter writes its counters to the database every 900 seconds. If unset, it stays on while the executor polls and goes off once the executor may wait. So a waiting engine is not woken by its own metrics |
 | `dmn-feel-legacy-behavior` | `false` | the engine evaluates decisions with its older FEEL implementation, which needs no FEEL engine library. An application which runs the Operaton adapter next to this one needs it, see [Decision tables next to the Operaton adapter](#decision-tables-next-to-the-operaton-adapter) |
 | `vanillabp.workflow-modules.<module>.message-time-to-live` | — | how long a correlated message waits for the workflow to reach the event which waits for it. Not a key below `adapters.<adapter-id>` and written here in full for that reason: same key and meaning as on Camunda 8, so it names no adapter, and its widest level is the workflow module. Not set, or zero, refuses a correlation nothing waits for at your call, as in version 1. Below zero ends the boot, for the workflow modules this adapter serves. You can set it per workflow as well and per message (`vanillabp.workflow-modules.<module>.workflows.<bpmn-process-id>.messages.<message-name>.message-time-to-live`), see [A message which comes before the workflow waits for it](Transactional-behavior#a-message-which-comes-before-the-workflow-waits-for-it) |
+| `allow-plugins-to-change-adapter-settings` | `false` | whether an engine plugin of your application may change a setting the adapter sets itself, like the id generator. If off, such a change ends the boot, and the message names the setting and the plugin. If on, each change gets a warning. See [A plugin may not change what the adapter sets](#a-plugin-may-not-change-what-the-adapter-sets) |
 | `allow-listeners` | `false` | whether a `@WorkflowTask` method serves a `camunda:executionListener` of your model. If off, a model with such a listener does not boot, and the message says what to do. If on, each listener gets one method, with all the costs the switch brings. You can set it per workflow module and per workflow as well, see [Listeners somebody modelled](#listeners-somebody-modelled) |
 
 Retries are up to the engine, not the adapter. By default the job executor retries a failed task three times.
@@ -107,7 +108,8 @@ goes down to a single message. There the message takes the place of the task, un
 the message, which may be a called process. The platform reads these levels for every adapter, the same way as
 for Camunda 8. Unlike the other keys, a `message-time-to-live` for the whole application, below
 `adapters.<adapter-id>` or at task level ends the boot, and the message says where it belongs.
-`sleep-until-something-is-due`, `dmn-feel-legacy-behavior` and `history-level` exist only at adapter level,
+`sleep-until-something-is-due`, `dmn-feel-legacy-behavior`, `history-level` and
+`allow-plugins-to-change-adapter-settings` exist only at adapter level,
 because they are settings of the engine, and there is one engine per adapter id.
 
 This also answers what happens if the aggregate cannot be saved because another branch of the workflow changed
@@ -140,7 +142,8 @@ know ends the start with the list of the allowed values. A level which does not 
 message which names the key, your level and the level in the database.
 
 The ids have no key. The adapter always uses Camunda's `StrongUuidGenerator`. If you need another id generator,
-set it with a `ProcessEnginePlugin`, see [Engine settings without a key](#engine-settings-without-a-key).
+set it with a `ProcessEnginePlugin` and allow the plugin to do so, see
+[A plugin may not change what the adapter sets](#a-plugin-may-not-change-what-the-adapter-sets).
 [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#58-the-engine-keeps-the-history-level-and-the-ids-of-version-1)
 
 ### Engine settings without a key
@@ -156,6 +159,36 @@ When a new Camunda version brings a setting which the file does not list, a chec
 `client-configuration` in the repository. You find these issues in the
 [project of the Camunda 7 adapter](https://github.com/orgs/vanillabp/projects/3). If you need one of these settings,
 say so there.
+
+### A plugin may not change what the adapter sets
+
+Some settings of the engine the adapter sets itself, because VanillaBP needs them: the id generator, the job
+executor and whether it is deployment-aware, the expression manager, the parse listeners, the class loader, the
+transaction manager and a few more. The inventory file lists them as `set-by-adapter`. A `ProcessEnginePlugin`
+runs after the adapter, so it could change one of them. The boot ends then:
+
+```
+Camunda 7 adapter 'c7': an engine plugin of your application changed settings which the adapter sets itself!
+  - 'jobExecutorDeploymentAware': the adapter set 'true', and the plugin com.example.MyPlugin changed it to 'false' in preInit
+```
+
+The message goes on with what to do. Remove the change from the plugin. If your application really needs it,
+allow it:
+
+```yaml
+vanillabp:
+  adapters:
+    c7:
+      allow-plugins-to-change-adapter-settings: true
+```
+
+Then the boot goes on, and each changed setting gets a warning. A feature which needs the adapter's value may not
+work any more, so read the reason in the inventory file first.
+
+A plugin may still change every other setting. It may also add a parse listener or a command interceptor next
+to the adapter's, as many plugins do. It may not remove the adapter's. The history level has a key of its own,
+so a plugin may set it without the switch. This holds for a plugin bean and for a plugin under `engine-plugins`,
+on Spring Boot and on Quarkus.
 
 ### Keys of Camunda's Spring Boot starter end the boot
 
@@ -1119,7 +1152,8 @@ a model.
 The engine works deployment-aware. Its job executor fetches a timer, an asynchronous continuation or a retry
 only if the deployment it belongs to is registered with this engine. VanillaBP 1 recommended this setting in its
 README, but it was off unless you set `camunda.bpm.job-execution.deployment-aware: true`. In 2.0 it is always on,
-and there is no key to switch it off.
+and there is no key to switch it off. A plugin which switches it off ends the boot, see
+[A plugin may not change what the adapter sets](#a-plugin-may-not-change-what-the-adapter-sets).
 [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#59-the-job-executor-fetches-the-jobs-of-this-applications-workflow-modules-every-version-of-them)
 
 At every start the adapter registers every deployment of your workflow module: the one this start made, or the
