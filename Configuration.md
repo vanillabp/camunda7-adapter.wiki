@@ -889,7 +889,8 @@ transaction manager the engine got.
 As soon as the application provides **more than one datasource**, and none of them is `camundaBpmDataSource`,
 VanillaBP does not guess. Not even a `@Primary` bean decides it, because an embedded engine writes its `ACT_*`
 tables into whatever database it gets. The boot fails with a guiding message listing the available datasources,
-and `data-source-name` names the one to use. A bean declared with `defaultCandidate = false` does not count here,
+and `data-source-name` names the one to use. The message also says that calling one of them `camundaBpmDataSource`
+works, as in version 1. A bean declared with `defaultCandidate = false` does not count here,
 because Spring Boot keeps its own default datasource next to it.
 
 The application's default datasource has no name of its own, so you name it with the **reserved value `default`**:
