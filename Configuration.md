@@ -61,6 +61,9 @@ vanillabp:
       # of processes without one); default: P180D; a process may override it via
       # camunda:historyTimeToLive
       history-time-to-live: P180D
+      # how much history the engine writes; default: full, as in version 1 - see
+      # 'How much history the engine writes' below
+      history-level: full
       # OPTIONAL: the name of an APPLICATION-PROVIDED datasource this id's engine
       # runs on - see 'Several engines side by side' below
       data-source-name: legacy
@@ -79,6 +82,7 @@ vanillabp:
 | `type` | the adapter id | must be `camunda7`. You may leave it out if the adapter id already IS `camunda7` |
 | `database-schema-update` | `true` | creates or upgrades the engine schema (the `ACT_*` tables) on boot. The engine's values apply (`true`, `false`, `create-drop`, …). Turn it off if you manage the schema yourself, see [Creating the engine tables yourself](#creating-the-engine-tables-yourself) |
 | `history-time-to-live` | `P180D` | default history TTL (time to live) for the whole engine. Camunda 7.24 rejects deployments of processes without one. A process may still override it with `camunda:historyTimeToLive`. Once the engine has cleaned up an ended workflow, viewing it raises the guiding `WorkflowNotFoundException` |
+| `history-level` | `full` | how much history the engine writes: `none`, `activity`, `audit`, `full`, `auto`, or the name of a level an engine plugin adds. The engine stores the level in the database on its first start, and a later start with another level fails. See [How much history the engine writes](#how-much-history-the-engine-writes) |
 | `data-source-name` | — | name of a datasource your application provides, for this engine to run on. Required if the application provides several datasources. It is also one of the two ways to keep several adapter ids apart. Read the caveats below |
 | `accept-unscoped-identifiers` | `false` | says that your identifiers are unique across all workflow modules. This silences the WARN logged wherever the mode `none` applies. The default mode is `by-adapter`, see [Keeping workflow modules apart](#keeping-workflow-modules-apart) |
 | `tenant-id` | — | names the Camunda tenant used by the name-clash-avoidance mode `by-adapter` (default: the workflow module id, as in version 1). You may set it for one workflow module instead of the whole adapter (`vanillabp.workflow-modules.<workflow-module-id>.adapters.<adapter-id>.tenant-id`). This is how a single module gets a scope of its own. If no level uses `by-adapter`, setting it fails the boot, because the deployment would ignore the name |
@@ -102,8 +106,8 @@ goes down to a single message. There the message takes the place of the task, un
 the message, which may be a called process. The platform reads these levels for every adapter, the same way as
 for Camunda 8. Unlike the other keys, a `message-time-to-live` for the whole application, below
 `adapters.<adapter-id>` or at task level ends the boot, and the message says where it belongs.
-`sleep-until-something-is-due` and `dmn-feel-legacy-behavior` exist only at adapter level, because they are
-settings of the engine, and there is one engine per adapter id.
+`sleep-until-something-is-due`, `dmn-feel-legacy-behavior` and `history-level` exist only at adapter level,
+because they are settings of the engine, and there is one engine per adapter id.
 
 This also answers what happens if the aggregate cannot be saved because another branch of the workflow changed
 it in the meantime
@@ -113,6 +117,29 @@ The embedded engine owns the transaction while it delivers a task, whichever dat
 So the conflict fails THAT transaction and VanillaBP never sees it. The platform logs a guiding message for a
 conflict in a transaction of its own, but that message does not appear here. Cockpit shows the incident instead.
 
+
+### How much history the engine writes
+
+The engine writes history at the level `full` by default, and its ids are UUIDs. This is what version 1 did,
+where Camunda's Spring Boot starter built the engine. The engine on its own would use `audit` and numbers.
+Spring Boot and Quarkus get the same defaults.
+
+The engine writes the level into the database on its first start and checks it on every later start. A start
+with another level fails. So a database which version 1 set up starts without any change. If you set `camunda.bpm.history-level` in version 1, set the same value here:
+
+```yaml
+vanillabp:
+  adapters:
+    c7:
+      history-level: audit
+```
+
+`auto` takes the level which the database stores, and `audit` for a new database. A level the engine does not
+know ends the start with the list of the allowed values. A level which does not fit the database ends it with a
+message which names the key, your level and the level in the database.
+
+The ids have no key. The adapter always uses Camunda's `StrongUuidGenerator`. If you need another id generator,
+set it with a `ProcessEnginePlugin`, see [Engine settings without a key](#engine-settings-without-a-key).
 
 ### Engine settings without a key
 
