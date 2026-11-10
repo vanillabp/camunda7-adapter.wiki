@@ -986,7 +986,10 @@ datasource, the prefix and the same two fixes. Ids on different tables are the n
 fork. [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#47-the-tables-of-an-engine-are-compared-across-adapter-types-too)
 
 `data-source-name: default` names the application's datasource, the same as leaving the key out. Both count as the
-same datasource in these checks.
+same datasource in these checks. On Spring Boot the checks compare the datasource each engine really runs on, not
+the key. So an id without the key which runs on a `camundaBpmDataSource` and an id with
+`data-source-name: camundaBpmDataSource` share one datasource. The same goes for an id which names the default
+datasource by its bean name, such as `dataSource`, next to an id without the key.
 
 Setting up datasources is the application's job, on purpose: **VanillaBP never builds its own connection pool**.
 The key `data-source-name` is the same on both platforms. Only what it refers to differs.
