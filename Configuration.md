@@ -84,6 +84,7 @@ vanillabp:
 | `database-schema-update` | `true` | creates or upgrades the engine schema (the `ACT_*` tables) on boot. The engine's values apply (`true`, `false`, `create-drop`, …). Turn it off if you manage the schema yourself, see [Creating the engine tables yourself](#creating-the-engine-tables-yourself) |
 | `history-time-to-live` | `P180D` | default history TTL (time to live) for the whole engine. Camunda 7.24 rejects deployments of processes without one. A process may still override it with `camunda:historyTimeToLive`. Once the engine has cleaned up an ended workflow, viewing it raises the guiding `WorkflowNotFoundException` |
 | `history-level` | `full` | how much history the engine writes: `none`, `activity`, `audit`, `full`, `auto`, or the name of a level an engine plugin adds. The engine stores the level in the database on its first start, and a later start with another level fails. See [How much history the engine writes](#how-much-history-the-engine-writes) |
+| `id-generator` | `uuid` | how the engine makes its ids: `uuid` makes UUIDs, as version 1 did, and `db` makes numbers which the engine takes in blocks from the database (Camunda's `DbIdGenerator`). Any other value ends the boot. See [How much history the engine writes](#how-much-history-the-engine-writes) |
 | `data-source-name` | — | name of a datasource your application provides, for this engine to run on. Required if the application provides several datasources. It is also one of the two ways to keep several adapter ids apart. Read the caveats below |
 | `accept-unscoped-identifiers` | `false` | says that your identifiers are unique across all workflow modules. This silences the WARN logged wherever the mode `none` applies. The default mode is `by-adapter`, see [Keeping workflow modules apart](#keeping-workflow-modules-apart) |
 | `tenant-id` | — | names the Camunda tenant used by the name-clash-avoidance mode `by-adapter` (default: the workflow module id, as in version 1). You may set it for one workflow module instead of the whole adapter (`vanillabp.workflow-modules.<workflow-module-id>.adapters.<adapter-id>.tenant-id`). This is how a single module gets a scope of its own. If no level uses `by-adapter`, setting it fails the boot, because the deployment would ignore the name |
@@ -92,7 +93,7 @@ vanillabp:
 | `db-metrics-reporting` | follows the key above | whether the engine's metrics reporter writes its counters to the database every 900 seconds. If unset, it stays on while the executor polls and goes off once the executor may wait. So a waiting engine is not woken by its own metrics |
 | `dmn-feel-legacy-behavior` | `false` | the engine evaluates decisions with its older FEEL implementation, which needs no FEEL engine library. An application which runs the Operaton adapter next to this one needs it, see [Decision tables next to the Operaton adapter](#decision-tables-next-to-the-operaton-adapter) |
 | `vanillabp.workflow-modules.<module>.message-time-to-live` | — | how long a correlated message waits for the workflow to reach the event which waits for it. Not a key below `adapters.<adapter-id>` and written here in full for that reason: same key and meaning as on Camunda 8, so it names no adapter, and its widest level is the workflow module. Not set, or zero, refuses a correlation nothing waits for at your call, as in version 1. Below zero ends the boot, for the workflow modules this adapter serves. You can set it per workflow as well and per message (`vanillabp.workflow-modules.<module>.workflows.<bpmn-process-id>.messages.<message-name>.message-time-to-live`), see [A message which comes before the workflow waits for it](Transactional-behavior#a-message-which-comes-before-the-workflow-waits-for-it) |
-| `allow-plugins-to-change-adapter-settings` | `false` | whether an engine plugin of your application may change a setting the adapter sets itself, like the id generator. If off, such a change ends the boot, and the message names the setting and the plugin. If on, each change gets a warning. See [A plugin may not change what the adapter sets](#a-plugin-may-not-change-what-the-adapter-sets) |
+| `allow-plugins-to-change-adapter-settings` | `false` | whether an engine plugin of your application may change a setting the adapter sets itself, like the job executor. If off, such a change ends the boot, and the message names the setting and the plugin. If on, each change gets a warning. See [A plugin may not change what the adapter sets](#a-plugin-may-not-change-what-the-adapter-sets) |
 | `allow-listeners` | `false` | whether a `@WorkflowTask` method serves a `camunda:executionListener` of your model. If off, a model with such a listener does not boot, and the message says what to do. If on, each listener gets one method, with all the costs the switch brings. You can set it per workflow module and per workflow as well, see [Listeners somebody modelled](#listeners-somebody-modelled) |
 
 Retries are up to the engine, not the adapter. By default the job executor retries a failed task three times.
@@ -108,7 +109,7 @@ goes down to a single message. There the message takes the place of the task, un
 the message, which may be a called process. The platform reads these levels for every adapter, the same way as
 for Camunda 8. Unlike the other keys, a `message-time-to-live` for the whole application, below
 `adapters.<adapter-id>` or at task level ends the boot, and the message says where it belongs.
-`sleep-until-something-is-due`, `dmn-feel-legacy-behavior`, `history-level` and
+`sleep-until-something-is-due`, `dmn-feel-legacy-behavior`, `history-level`, `id-generator` and
 `allow-plugins-to-change-adapter-settings` exist only at adapter level,
 because they are settings of the engine, and there is one engine per adapter id.
 
@@ -141,9 +142,21 @@ vanillabp:
 know ends the start with the list of the allowed values. A level which does not fit the database ends it with a
 message which names the key, your level and the level in the database.
 
-The ids have no key. The adapter always uses Camunda's `StrongUuidGenerator`. If you need another id generator,
-set it with a `ProcessEnginePlugin` and allow the plugin to do so, see
-[A plugin may not change what the adapter sets](#a-plugin-may-not-change-what-the-adapter-sets).
+The ids are UUIDs by default, made by Camunda's `StrongUuidGenerator`. If you want numbers from the database, as
+the engine makes them on its own, set `id-generator: db`. If you set `camunda.bpm.id-generator: simple` in
+version 1, this is the key for it:
+
+```yaml
+vanillabp:
+  adapters:
+    c7:
+      id-generator: db
+```
+
+Then the engine builds its `DbIdGenerator` itself. Do not set a `DbIdGenerator` in a `ProcessEnginePlugin`: set
+there, it has no connection to the engine's commands yet, and the first deployment fails. The engine does not mind
+ids of two forms in one table, so you may switch on a database which has data. A plugin may still set an id
+generator of its own, without the switch of the next sections, because the id generator has a key.
 [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#58-the-engine-keeps-the-history-level-and-the-ids-of-version-1)
 
 ### Engine settings without a key
@@ -162,7 +175,7 @@ say so there.
 
 ### A plugin may not change what the adapter sets
 
-Some settings of the engine the adapter sets itself, because VanillaBP needs them: the id generator, the job
+Some settings of the engine the adapter sets itself, because VanillaBP needs them: the job
 executor and whether it is deployment-aware, the expression manager, the parse listeners, the class loader, the
 transaction manager and a few more. The inventory file lists them as `set-by-adapter`. A `ProcessEnginePlugin`
 runs after the adapter, so it could change one of them. The boot ends then:
@@ -186,8 +199,8 @@ Then the boot goes on, and each changed setting gets a warning. A feature which 
 work any more, so read the reason in the inventory file first.
 
 A plugin may still change every other setting. It may also add a parse listener or a command interceptor next
-to the adapter's, as many plugins do. It may not remove the adapter's. The history level has a key of its own,
-so a plugin may set it without the switch. This holds for a plugin bean and for a plugin under `engine-plugins`,
+to the adapter's, as many plugins do. It may not remove the adapter's. The history level and the id generator have keys of
+their own, so a plugin may set them without the switch. This holds for a plugin bean and for a plugin under `engine-plugins`,
 on Spring Boot and on Quarkus.
 [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#61-an-engine-plugin-which-changes-a-setting-the-adapter-sets-ends-the-start-unless-a-key-allows-it)
 
@@ -210,6 +223,11 @@ too. With the module of [Cockpit, Tasklist and Admin](Cockpit-Tasklist-and-Admin
 `camunda.bpm.enabled` are read, and they may stay. The same goes for `camunda.bpm.client.*` with Camunda's starter
 of the external task client, `camunda-bpm-spring-boot-starter-external-task-client`, which an application may use
 next to the adapter for the external tasks of another engine.
+
+The adapters of the forks of Camunda 7 do the same. CIB seven's starter reads `camunda.bpm.*` as well. Operaton's
+starter reads `operaton.bpm.*`, so the Operaton adapter checks those keys too, with the same hints. There
+`operaton.bpm.webapp.*` and `operaton.bpm.enabled` may stay with its web applications module, and
+`camunda.bpm.webapp.*` ends the boot with a hint to the Operaton name.
 
 ### What a handler may assume about its thread
 
@@ -942,7 +960,9 @@ vanillabp:
 ```
 
 With `default`, and without a `camundaBpmDataSource`, the engine shares the application's datasource. This is what makes task delivery run in one
-transaction with your business data. Any other name is a separate datasource, and so is a `camundaBpmDataSource`
+transaction with your business data. The same holds for the bean name of the default datasource, such as
+`dataSource`: it is the same datasource, so the engine shares it and uses your transaction manager. A line in the
+startup log says so. Any other name is a separate datasource, and so is a `camundaBpmDataSource`
 which is not the application's default datasource. The application's default datasource is the one Spring injects
 by type: the only one, or the `@Primary` one. Such an engine gets a transaction manager of the adapter's own, unless
 there is a `camundaBpmTransactionManager`. An engine on a separate datasource **cannot join your
@@ -1069,6 +1089,7 @@ vanillabp:
 ```
 
 An unknown `data-source-name` fails the boot with a guiding message. So do two adapter ids sharing one datasource.
+Quarkus' own name of the default datasource, `<default>`, means the same as `default`.
 
 **At most one of the two datasources may be without XA.** The engine on the named datasource shares its
 transactions with your datasource. Its job loads and saves your workflow aggregate there, and VanillaBP's outbox
