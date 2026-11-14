@@ -15,7 +15,7 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
 [Migrating from VanillaBP 1 to 2](https://github.com/vanillabp/adapter-platform-integration/wiki/Migrating-from-version-1#key-by-key).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
-   Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, what an engine plugin may not change, and why a key of Camunda's Spring Boot starter ends the boot. What a handler may assume about its thread, how an idle engine goes quiet, and how to create the engine tables yourself.
+   Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, what an engine plugin may not change, and why a key of Camunda's Spring Boot starter or of its Quarkus extension ends the boot. What a handler may assume about its thread, how an idle engine goes quiet, and how to create the engine tables yourself.
 1. [The BPMN model for Camunda 7](#the-bpmn-model-for-camunda-7)<br>
    What your model has to carry so this engine wires it, and what the adapter adds for you. Which process a
    message starts, what a task of a called process learns about its iteration, also in a workflow VanillaBP 1
@@ -228,6 +228,25 @@ The adapters of the forks of Camunda 7 do the same. CIB seven's starter reads `c
 starter reads `operaton.bpm.*`, so the Operaton adapter checks those keys too, with the same hints. There
 `operaton.bpm.webapp.*` and `operaton.bpm.enabled` may stay with its web applications module, and
 `camunda.bpm.webapp.*` ends the boot with a hint to the Operaton name.
+
+### Keys of Camunda's Quarkus extension end the boot
+
+On Quarkus the same holds for the keys of Camunda's own Quarkus extension, `quarkus.camunda.*`. VanillaBP builds the
+engine itself and does not use that extension. Quarkus only logs a warning about a `quarkus.*` key which no extension
+reads, and goes on. VanillaBP ends the boot instead, and the message names every such key with what to write instead:
+
+```
+The configuration has keys of the Quarkus extension of the Camunda 7 engine ('quarkus.camunda.*'). ...
+  - 'quarkus.camunda.datasource': Write 'vanillabp.adapters.camunda7.data-source-name' instead.
+  - 'quarkus.camunda.generic-config.history': Write 'vanillabp.adapters.camunda7.history-level' instead.
+  - 'quarkus.camunda.job-executor.thread-pool.max-pool-size': VanillaBP has no key for this. Set the value in a
+    ProcessEnginePlugin bean of your application. VanillaBP hands every such bean to its engines.
+```
+
+An environment variable like `QUARKUS_CAMUNDA_DATASOURCE` is found too. The adapters of the forks check the keys of
+their own extension: the Operaton adapter `quarkus.operaton.*`, the CIB seven adapter `quarkus.cibseven.*`. The keys
+of the Spring Boot starter, `camunda.bpm.*`, are not checked on Quarkus, because VanillaBP 1 had no adapter for
+Quarkus.
 
 ### What a handler may assume about its thread
 
