@@ -81,8 +81,8 @@ no boundary event catches:
 - the workflow ends at that task. The end event behind it is never reached, and the history records the
   instance as completed,
 - the end execution listener of the process fires. This adapter reports the end of a workflow from that listener.
-  The listener carries no delete reason, so a `@WorkflowEnded` method gets the kind `COMPLETED`. The end event it
-  is told about is the id of the activity which threw, not an end event.
+  The instance still stands at the activity which threw, so a `@WorkflowEnded` method gets the kind `COMPLETED`.
+  The end event it is told about is the id of that activity, not an end event.
 
 So an error code which nobody catches looks like a workflow which ran to its end. You can only find it in the
 model. Give every code you throw a boundary event. Or catch the codes you do not expect at the outermost activity
