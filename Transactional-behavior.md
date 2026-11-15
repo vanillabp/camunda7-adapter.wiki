@@ -66,6 +66,14 @@ command marks it rollback-only. VanillaBP could repeat only the engine part in a
 process would move forward while your data rolls back, a ghost progress. With the outbox, the operation is simply
 **repeated** until it succeeds.
 
+Such a collision is over in milliseconds, so VanillaBP repeats the operation **at once**. It tries again up to four
+times, with pauses of about 100, 200, 400 and 800 milliseconds, each time in a transaction of its own. None of these
+repetitions counts as an attempt of the outbox entry, and none of them writes a WARN. Only when all of them lose does
+the entry wait for the normal backoff, which starts at `vanillabp.outbox.attempt-frequency`. So a user who completes a
+task while a message for the same workflow arrives does not wait thirty seconds for it. The
+[outbox](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#how-long-it-tries-and-how-to-open-a-blocked-entry-again)
+page of the platform says how the backoff works.
+
 ## What this means for you
 
 - **You need an outbox.** Configure one: JDBC/gruelbox on Spring Boot, JDBC or MongoDB on Quarkus. If VanillaBP
