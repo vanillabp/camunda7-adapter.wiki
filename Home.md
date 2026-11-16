@@ -1,5 +1,10 @@
 ## VanillaBP adapter for Camunda 7
 
+This wiki describes the Camunda 7 adapter of VanillaBP 2.0, the current major version. For VanillaBP 1,
+read the [README of release 1.6.0](https://github.com/vanillabp/camunda7-adapter/blob/1.6.0/README.md) and the
+[README of its Spring Boot module](https://github.com/vanillabp/camunda7-adapter/blob/1.6.0/spring-boot/README.md).
+The wiki does not keep older versions. Each one stays in git with the release it belongs to.
+
 This adapter connects a [VanillaBP](https://www.vanillabp.io) business application to
 [Camunda 7](https://camunda.com/), the **embedded** workflow engine. The engine runs inside your application's JVM
 and uses your application's database. The adapter calls your code for a task inside the engine's own transaction,
