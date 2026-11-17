@@ -102,7 +102,8 @@ VanillaBP has a
 [four-level configuration pattern](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration),
 and this adapter reads only the three levels above the task. A value written at task level has no effect.
 [`serialization-format`](What-becomes-of-a-shared-value#what-your-application-can-say-about-it) and
-`allow-listeners` can be set down to a single workflow, and `tenant-id` down to a workflow module.
+`allow-listeners` can be set down to a single workflow, and `tenant-id` down to a workflow module. An
+`allow-listeners` at task level ends the boot.
 `message-time-to-live` is no key of the adapter section. It names no adapter, starts at the workflow module and
 goes down to a single message. There the message takes the place of the task, under
 `workflows.<bpmn-process-id>.messages.<message-name>`. `<bpmn-process-id>` is the process whose model waits for
@@ -551,7 +552,8 @@ vanillabp:
 
 The most specific value wins, in both directions. So the module above serves no listener, but the one workflow
 does. There is no level per task. That level is keyed by a task definition, and this key decides whether a
-listener becomes a task at all. A value written there is reported and changes nothing.
+listener becomes a task at all. A value written there ends the boot. The message names the key and the three
+levels where it works, so you move the value there or remove it.
 
 A listener is served if its implementation is an **Expression** or a **Delegate expression**. The expression text
 is the task definition, exactly as for a service task:
