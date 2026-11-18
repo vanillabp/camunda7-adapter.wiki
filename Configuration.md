@@ -100,16 +100,18 @@ Retries are up to the engine, not the adapter. By default the job executor retri
 `camunda:failedJobRetryTimeCycle` in the model sets this per task. The adapter has no keys at task level.
 VanillaBP has a
 [four-level configuration pattern](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration),
-and this adapter reads only the three levels above the task. A value written at task level has no effect.
+and this adapter reads only the three levels above the task.
 [`serialization-format`](What-becomes-of-a-shared-value#what-your-application-can-say-about-it) and
-`allow-listeners` can be set down to a single workflow, and `tenant-id` down to a workflow module. An
-`allow-listeners` at task level ends the boot.
+`allow-listeners` can be set down to a single workflow, and `tenant-id` down to a workflow module. Either of the
+first two written at task level ends the boot, and the message names the levels where the key works.
+`serialization-format` has no task level because all tasks of a workflow read and write the same variables, so
+one workflow needs one format.
 `message-time-to-live` is no key of the adapter section. It names no adapter, starts at the workflow module and
 goes down to a single message. There the message takes the place of the task, under
 `workflows.<bpmn-process-id>.messages.<message-name>`. `<bpmn-process-id>` is the process whose model waits for
 the message, which may be a called process. The platform reads these levels for every adapter, the same way as
-for Camunda 8. Unlike the other keys, a `message-time-to-live` for the whole application, below
-`adapters.<adapter-id>` or at task level ends the boot, and the message says where it belongs.
+for Camunda 8. A `message-time-to-live` for the whole application, below `adapters.<adapter-id>` or at task
+level ends the boot as well, and the message says where it belongs.
 `sleep-until-something-is-due`, `dmn-feel-legacy-behavior`, `history-level`, `id-generator` and
 `allow-plugins-to-change-adapter-settings` exist only at adapter level,
 because they are settings of the engine, and there is one engine per adapter id.

@@ -83,7 +83,8 @@ dataformat provides `application/json`. Start with that one. The second option i
 [camunda-xstream](https://github.com/RasPelikan/camunda-xstream) for `application/xstream`, which is XML. VanillaBP
 applies the format to the engine (`defaultSerializationFormat`) and to the variables it writes.
 
-The format is resolved per workflow, then per workflow module, then per adapter:
+The format is resolved per workflow, then per workflow module, then per adapter. There is no task level: all
+tasks of a workflow share its variables, so a format written at task level ends the boot.
 
 ```yaml
 vanillabp:
