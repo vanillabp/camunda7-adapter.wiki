@@ -407,8 +407,9 @@ elements and attributes Camunda 7 supports. This is what VanillaBP expects of th
 
 A method may name the BPMN ELEMENT instead of the task definition. `@WorkflowTask(id = "IW_Task")` serves the
 element with that id, whatever the model wrote on it. Use this wiring where the task definition is not stable,
-above all for an expression. It is also the only wiring for a user task with a form key. There the form key IS
-the task definition, and a form key names the form, not the method. Both wirings are accepted when your
+above all for an expression. A user task is usually wired like the table says: its form key is the task
+definition, and by default that is the method name. Use the element id for a user task only where the form key
+has to name something else, for example the form in your task list. Both wirings are accepted when your
 application boots, and both are served while a workflow runs.
 
 Apart from that, the model needs less than a Camunda application usually carries. The reason is that the
