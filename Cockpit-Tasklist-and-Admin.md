@@ -37,6 +37,11 @@ ids, all of them appear in the engine switcher of the web applications. This is 
 [BPMS migration](https://github.com/vanillabp/adapter-platform-integration/wiki/BPMS-migration) with two engines
 looks like from the outside.
 
+The engine is not called `default`. Version 1 and Camunda's own starter use that name, so an old bookmark has
+`/default/` in its path, for example `/camunda/app/cockpit/default/`. Such a URL answers with an error 500. Camunda's
+web applications do not check the engine name in the URL and fail on an engine which is not there. Open `/camunda`
+or `/camunda/app/cockpit/` instead, and bookmark the URL you land on.
+
 ## Logging in
 
 The web applications need a user. If no user is a member of the group `camunda-admin`, they open their setup wizard
