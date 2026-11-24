@@ -293,6 +293,11 @@ vanillabp:
       sleep-until-something-is-due: true
 ```
 
+VanillaBP 1 had an experimental version of this behind `camunda.bpm.job-execution.wakeup`. That key belonged to
+Camunda's starter, so it ends the boot now, like [every key of the starter](#keys-of-camundas-spring-boot-starter-end-the-boot).
+If you had set it, write the key above instead. Without it, the engine polls every 5 to 60 seconds again. The
+feature is off by default, as before.
+
 When a cycle finds nothing, it asks the engine for the one job with the earliest due date still ahead. Then it
 waits until exactly that moment. An engine with no job at all waits until somebody wakes it. Every commit of this
 application wakes it: starting a workflow, correlating a message, completing a task, sending a signal, a
