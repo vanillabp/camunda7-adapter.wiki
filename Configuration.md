@@ -288,8 +288,9 @@ Do not assume VanillaBP behaves the same everywhere.
 
 The keys below `vanillabp.adapters.<adapter-id>.job-executor` set the thread pool of the job executor, how it
 fetches and locks jobs, and in which order it fetches them. They are settings of the engine, so they exist only at
-adapter level. Every default is what the adapter did before the keys existed. Times are numbers of milliseconds,
-as in the keys of version 1.
+adapter level. They form one block, because there are fifteen of them and the adapters of the forks may add
+their own. Every default is the engine's own, and the pool is the one Camunda's Spring Boot starter of version 1
+built, on both platforms. Times are ISO-8601 durations such as `PT5M`, like every other duration of VanillaBP.
 
 ```yaml
 vanillabp:
@@ -299,6 +300,7 @@ vanillabp:
         core-pool-size: 5
         max-pool-size: 20
         queue-capacity: 20
+        lock-time: PT10M
         acquire-by-priority: true
 ```
 
@@ -306,14 +308,14 @@ vanillabp:
 |---|---|---|
 | `core-pool-size` | `3` | the threads the pool keeps, even when they have nothing to do. At least 1 |
 | `max-pool-size` | `10` | the most threads the pool runs at once. At least `core-pool-size` |
-| `queue-capacity` | `10` on Spring Boot, `3` on Quarkus | how many fetched jobs wait for a free thread. At least 1. The two platforms build their pools differently, and neither default changed |
+| `queue-capacity` | `3` | how many fetched jobs wait for a free thread. At least 1 |
 | `max-jobs-per-acquisition` | `3` | how many jobs one cycle fetches. A cycle which gets this many is full, and the next one starts at once |
-| `lock-time` | `300000` | how long a node holds the lock of a job it fetched. After that, another node may fetch the job again |
-| `wait-time` | `5000` | how long an idle job executor waits before it polls again, at first |
-| `max-wait` | `60000` | the longest wait between two polls. At least `wait-time`. For a fixed interval, write the same value for both |
+| `lock-time` | `PT5M` | how long a node holds the lock of a job it fetched. After that, another node may fetch the job again |
+| `wait-time` | `PT5S` | how long an idle job executor waits before it polls again, at first |
+| `max-wait` | `PT1M` | the longest wait between two polls. At least `wait-time`. For a fixed interval, write the same value for both |
 | `wait-increase-factor` | `2` | by how much the wait grows from one idle cycle to the next. The backoff grows by the same factor. More than 1 |
-| `backoff-time` | `0` | how long the job executor waits after it lost a job to the lock of another node, at first. `0` means no backoff. Set `max-backoff` as well, or the engine does not back off at all |
-| `max-backoff` | `0` | the longest wait after lost locks. At least `backoff-time` |
+| `backoff-time` | `PT0S` | how long the job executor waits after it lost a job to the lock of another node, at first. `PT0S` means no backoff. Set `max-backoff` as well, or the engine does not back off at all |
+| `max-backoff` | `PT0S` | the longest wait after lost locks. At least `backoff-time` |
 | `backoff-decrease-threshold` | `100` | after how many cycles without a lost lock the backoff gets shorter again |
 | `acquire-by-priority` | `false` | fetch the jobs with a higher priority first (`camunda:jobPriority` in the model) |
 | `prefer-timer-jobs` | `false` | fetch timer jobs before other jobs |
@@ -328,8 +330,24 @@ Camunda 7 adapter 'c7' could not start its engine, because of its job executor s
 ```
 
 A priority range without `acquire-by-priority: true` ends the boot too, because the engine would not read it. A
-value of the wrong type, such as `lock-time: 5m`, ends the boot with the message of Spring Boot or Quarkus, which
-names the key.
+value of the wrong type, such as `max-jobs-per-acquisition: three`, ends the boot with the message of Spring Boot or
+Quarkus, which names the key.
+
+A time written as a number without a unit ends the boot as well. Spring Boot would read `lock-time: 300000` as
+milliseconds and Quarkus as seconds, so the adapter reads neither and shows the ISO form instead:
+
+```
+  - 'vanillabp.adapters.c7.job-executor.lock-time' is 300000, a number without a unit. Spring Boot would read it as milliseconds and Quarkus as seconds, so VanillaBP reads neither. Write an ISO-8601 duration: 'PT5M' if you meant 300000 milliseconds.
+```
+
+Spring Boot's short form, such as `5s`, ends the boot too, and the message shows its ISO form (`PT5S`). So the
+same value works on both platforms. A time which the engine cannot count in milliseconds ends the boot as well:
+`lock-time`, `wait-time` and `backoff-time` go up to about 24 days.
+
+If `max-pool-size` is larger than the pool of the engine's datasource, the boot logs a warning and goes on. Each
+job holds one database connection while it runs, so the threads above the size of that pool wait for a connection,
+and your own requests wait with them. The adapter reads the size from HikariCP on Spring Boot and from Agroal on
+Quarkus. For any other datasource it says nothing.
 
 How long a thread above the core size waits for work has no key. On Quarkus the engine builds its pool with no
 such wait and has no setting for it. On Spring Boot such a thread stops after 60 seconds without work.
