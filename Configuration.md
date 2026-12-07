@@ -59,8 +59,8 @@ vanillabp:
       # create-drop); default: true
       database-schema-update: true
       # engine-wide default history time-to-live (Camunda 7.24 rejects deployments
-      # of processes without one); default: P180D; a process may override it via
-      # camunda:historyTimeToLive
+      # of processes without one); an ISO-8601 duration of whole days; default:
+      # P180D; a process may override it via camunda:historyTimeToLive
       history-time-to-live: P180D
       # how much history the engine writes; default: full, as in version 1 - see
       # 'How much history the engine writes' below
@@ -79,14 +79,14 @@ vanillabp:
     loan-approval:
       # OPTIONAL: how long a correlated message waits for the workflow to reach the
       # event which waits for it - see 'Transactional behavior'. Not below adapters.<id>
-      message-time-to-live: 10m
+      message-time-to-live: PT10M
 ```
 
 | Key | Default | Description |
 |---|---|---|
 | `type` | the adapter id | must be `camunda7`. You may leave it out if the adapter id already IS `camunda7` |
 | `database-schema-update` | `true` | creates or upgrades the engine schema (the `ACT_*` tables) on boot. The engine's values apply (`true`, `false`, `create-drop`, …). Turn it off if you manage the schema yourself, see [Creating the engine tables yourself](#creating-the-engine-tables-yourself) |
-| `history-time-to-live` | `P180D` | default history TTL (time to live) for the whole engine. Camunda 7.24 rejects deployments of processes without one. A process may still override it with `camunda:historyTimeToLive`. Once the engine has cleaned up an ended workflow, viewing it raises the guiding `WorkflowNotFoundException` |
+| `history-time-to-live` | `P180D` | default history TTL (time to live) for the whole engine. Camunda 7.24 rejects deployments of processes without one. A process may still override it with `camunda:historyTimeToLive`. Once the engine has cleaned up an ended workflow, viewing it raises the guiding `WorkflowNotFoundException`. It takes an ISO-8601 duration of whole days, `P0D` or more. The engine would read a number without a unit as days, but such a number ends the boot, and the message says what to write: `P30D` for `30`. Hours and minutes end the boot too. Whole days written in hours, such as `PT48H`, reach the engine as `P2D` |
 | `history-level` | `full` | how much history the engine writes: `none`, `activity`, `audit`, `full`, `auto`, or the name of a level an engine plugin adds. The engine stores the level in the database on its first start, and a later start with another level fails. See [How much history the engine writes](#how-much-history-the-engine-writes) |
 | `id-generator` | `uuid` | how the engine makes its ids: `uuid` makes UUIDs, as version 1 did, and `db` makes numbers which the engine takes in blocks from the database (Camunda's `DbIdGenerator`). Any other value ends the boot. See [How much history the engine writes](#how-much-history-the-engine-writes) |
 | `data-source-name` | — | name of a datasource your application provides, for this engine to run on. Required if the application provides several datasources. It is also one of the two ways to keep several adapter ids apart. Read the caveats below |
@@ -334,10 +334,10 @@ value of the wrong type, such as `max-jobs-per-acquisition: three`, ends the boo
 Quarkus, which names the key.
 
 A time written as a number without a unit ends the boot as well. Spring Boot would read `lock-time: 300000` as
-milliseconds and Quarkus as seconds, so the adapter reads neither and shows the ISO form instead:
+milliseconds and Quarkus as seconds, so the adapter reads neither and shows the ISO form of both readings instead:
 
 ```
-  - 'vanillabp.adapters.c7.job-executor.lock-time' is 300000, a number without a unit. Spring Boot would read it as milliseconds and Quarkus as seconds, so VanillaBP reads neither. Write an ISO-8601 duration: 'PT5M' if you meant 300000 milliseconds.
+  - 'vanillabp.adapters.c7.job-executor.lock-time' is 300000, a number without a unit. Spring Boot reads such a number as milliseconds and Quarkus as seconds, so VanillaBP reads neither. Write an ISO-8601 duration: 'PT5M' if you meant 300000 milliseconds, or 'PT83H20M' if you meant 300000 seconds.
 ```
 
 Spring Boot's short form, such as `5s`, ends the boot too, and the message shows its ISO form (`PT5S`). So the
