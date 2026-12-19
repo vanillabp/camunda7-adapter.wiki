@@ -110,7 +110,11 @@ holds the task and which kind of id the task has. A later call about that task r
 ## What an engine on its own datasource changes here
 
 An engine with a [`data-source-name`](Configuration#choosing-the-datasource) of its own cannot join your
-transaction. So the section above is no longer true for calls from the engine to your code. Your handler runs in a
+transaction.
+
+### On Spring Boot
+
+The section above is no longer true for calls from the engine to your code. Your handler runs in a
 transaction which VanillaBP opens on your datasource. That transaction commits before the engine's job does. A crash
 in between leaves the aggregate changed and the job unfinished. So the engine hands the same job out again. This is
 the at-least-once delivery which every remote BPMS has:
@@ -139,6 +143,25 @@ id, in the same transaction which saves your aggregate. The repeated delivery fi
 outcome it holds, and your method is not called again. If no delivery log is available, your application says so
 once while booting. The message names both ways out: a `TaskDeliveryLog` bean of your own, or the switch which turns
 deduplication off.
+
+### On Quarkus
+
+On Quarkus, the engine on its named datasource and your datasource take part in ONE JTA transaction.
+Narayana, the transaction manager, runs it. Your handler's changes, the delivery record and the
+engine's job commit together. There is no window of two separate commits as on Spring Boot.
+
+That works only if at most one of the two datasources is without XA. Narayana takes in one
+datasource without XA per transaction. If neither side uses XA, your handler runs, and then the
+engine's job rolls back with `Exception in association of connection to existing transaction`. So
+make the engine's datasource an XA datasource (`quarkus.datasource.<name>.jdbc.transactions: xa`),
+or your application's datasource. If neither is XA, the boot stops and names both keys. An
+application whose only datasource is the engine's needs no XA.
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#51-on-quarkus-an-engine-on-a-named-datasource-and-the-applications-datasource-may-not-both-be-without-xa)
+The [README](https://github.com/vanillabp/camunda7-adapter#quarkus-jvm-mode-only) says the same
+in the paragraph "On Quarkus, at most one of the two datasources may be without XA".
+
+The adapter still names every delivery and records it, as on Spring Boot. So a repeated job, for
+example after a crash during the commit, is answered from the record as well.
 
 ### A user-task notification still runs again
 

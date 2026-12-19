@@ -88,6 +88,8 @@ So an error code which nobody catches looks like a workflow which ran to its end
 model. Give every code you throw a boundary event. Or catch the codes you do not expect at the outermost activity
 and let the model decide what happens then, see
 [where that error goes](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#where-that-error-goes).
+
+This adapter reports the end like every other end, on purpose ([why](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.pending/uncaught-bpmn-error-is-a-normal-end.md)). `Camunda7WorkflowEndKindIT` holds the behaviour against the embedded engine.
 A cluster does not have to answer the same way: Camunda 8 leaves an incident for this case.
 
 ## An escalation nobody catches is simply dropped

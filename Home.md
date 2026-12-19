@@ -29,6 +29,8 @@ know:
    Camunda's web applications at `/camunda`, on Spring Boot.
 1. [A suspended workflow](A-suspended-workflow)<br>
    What your call and the outbox do while a process instance is suspended.
+1. [Scaling to zero](Scaling-to-zero)<br>
+   The query which tells a scaler when the embedded engine has a job due.
 1. [Deviations](Deviations)<br>
    Where this adapter does not deliver what VanillaBP promises.
 1. [What the adapter changes in the BPMN it deploys](#what-the-adapter-changes-in-the-bpmn-it-deploys)<br>
