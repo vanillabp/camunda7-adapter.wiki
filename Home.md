@@ -139,11 +139,9 @@ None of this changes the model in your repository. [(why)](https://github.com/va
   [Configuration](Configuration)).
   [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#33-a-decision-named-by-an-expression-gets-the-prefix-in-front-of-the-expression)
 - **Transaction boundaries are set** while the engine parses the model, so the deployed XML does not show them.
-  Service, send, business rule and script tasks get `asyncBefore` and `asyncAfter`. So each of them runs in a job and
-  a transaction of its own. User tasks and receive tasks get `asyncAfter` only, and the `asyncBefore` of a user task
-  is switched off. If you set one of these flags yourself on such an element, the adapter replaces it. Version 2.0
-  leaves all other elements as you modelled them, see
-  [Transaction boundaries you have to model in 2.0](#transaction-boundaries-you-have-to-model-in-20). The engine
+  Each task and each message event which runs code of yours gets a job and a transaction of its own. You do not have to model
+  `asyncBefore` or `asyncAfter` anywhere. The table is in
+  [Where a transaction begins and ends](#where-a-transaction-begins-and-ends). The engine
   ignores the flags on a compensation handler. So all handlers of one compensation run in one transaction, and the
   deployment warns about it.
   [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#35-a-compensation-runs-in-one-transaction-and-the-deployment-says-so)
@@ -167,19 +165,34 @@ you modelled it, except for the renamed identifiers of `use-prefix`. A process s
 engine is not changed at all, and neither are its `asyncBefore` and `asyncAfter`
 ([a process nobody claims](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-process-somebody-else-serves)).
 
-### Transaction boundaries you have to model in 2.0
+### Where a transaction begins and ends
 
-Version 1 decided about `asyncBefore` and `asyncAfter` for nearly every element. Version 2.0 does so only for service,
-send, business rule, script, user and receive tasks. Every other element keeps the flags of your model, and has none
-where your model has none. Version 2.1 goes back to the boundaries of version 1. Until then, set the flags in the
-model:
+The boundaries are those of version 1:
 
-| Element | What to do in 2.0 |
+| Element | Flags |
 |---|---|
-| A message throw event or message end event with an implementation, for example an expression which calls a bean of yours | Set `asyncBefore` and `asyncAfter`. Without them the event shares its transaction with the elements behind it. If one of them fails, the event runs again, and the message may be sent twice. |
-| A subprocess, a call activity or a multi-instance activity with an error boundary event | Version 1 ended the transaction behind it. Set `asyncAfter` if you rely on that. |
-| The message start event of an event subprocess | Version 1 set `asyncBefore`, so what the event subprocess does had a transaction of its own. Set it if you rely on that. |
-| A gateway, a start event, a catch event, a boundary event, a plain or manual task, a subprocess, a call activity | You need no flag here. If your model has one, it counts now, while version 1 took it away. Remove it unless you want what it does. |
+| Service, send, business rule and script task | `asyncBefore` and `asyncAfter` |
+| Message throw event and message end event with an implementation, for example an expression which calls a bean of yours | `asyncBefore` and `asyncAfter`. So a failure behind the event does not send the message again. |
+| User task, receive task | `asyncAfter` |
+| Subprocess, call activity and multi-instance body with an error boundary event | `asyncAfter` |
+| Message start event of an event subprocess | `asyncBefore` |
+| Every other start event, catch event and boundary event, gateway, plain and manual task, and a subprocess or call activity without an error boundary event | none |
+| Every other throw event and end event, and a multi-instance body without an error boundary event | as you modelled them |
+
+In all rows but the last, a flag of your model does not count where the table has none. Your model does not break
+because of it. The log has one INFO line per process which names these flags, and you can remove them. A
+`camunda:exclusive="false"` in your model stays, where the model has the flag it belongs to.
+
+**Coming from 2.0?** Version 2.0 set flags only on service, send, business rule, script, user and receive tasks. All
+other elements kept the flags of your model. From 2.1 on the table holds, also for workflows which already run. A
+workflow which waits at a flag that is gone now goes on. Flags you set for 2.0 on a message event do no harm.
+
+A failure can show up in another place than before. Say the first element of your process is a gateway with
+`asyncBefore`, and its condition fails. In 2.0 the workflow exists and has an incident. Now the failure belongs to the
+start of the workflow, so there is no workflow yet, and the start stays in the
+[outbox](Transactional-behavior#what-happens-when-you-call-vanillabp). If you want a boundary in such a place, put an
+intermediate throw event without a trigger there and set the flag on it. The adapter leaves the flags of such an event
+alone.
 
 ## Supported Camunda version
 
