@@ -17,8 +17,8 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
 1. [The adapter's properties](#the-adapters-properties)<br>
    Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, what an engine plugin may not change, and why a key of Camunda's Spring Boot starter or of its Quarkus extension ends the boot. What a handler may assume about its thread, the keys of the job executor, how an idle engine goes quiet, and how to create the engine tables yourself.
 1. [The BPMN model for Camunda 7](#the-bpmn-model-for-camunda-7)<br>
-   What your model has to carry so this engine wires it, and what the adapter adds for you. Which process a
-   message starts, what a task of a called process learns about its iteration, also in a workflow VanillaBP 1
+   What your model has to carry so this engine wires it, and what the adapter adds for you. How a method serves an
+   event which throws a message. Which process a message starts, what a task of a called process learns about its iteration, also in a workflow VanillaBP 1
    started, and the listeners the adapter serves only if you ask for it.
 1. [Decision tables](#decision-tables)<br>
    How a business rule task finds the decision your module brought, and what your code gets back. What an
@@ -488,7 +488,7 @@ elements and attributes Camunda 7 supports. This is what VanillaBP expects of th
 |---|---|---|
 | service, send, business-rule and script task | the **Expression** `${myTaskDefinition}` or the **Delegate expression** | the expression text is the task definition of the `@WorkflowTask` method. By default that is the method name |
 | a task whose method declares `@TaskId` | the **Delegate expression** `${myAsyncTask}` | an *Expression* task completes when the expression returns, so it can never stay open. The application does not start, and the message names the task, the process, the module and this fix |
-| message throw event, message end event | **nothing in 2.0** | version 2.0 calls no `@WorkflowTask` method for such an event. Use a send task instead, see [An event which throws a message has no method in 2.0](Deviations#an-event-which-throws-a-message-has-no-method-in-20) |
+| message throw event, message end event | the **Expression** or the **Delegate expression** of its message event definition | served like a service task, since 2.1, see [Events which throw a message](#events-which-throw-a-message) |
 | user task | the **`camunda:formKey`** | a `@WorkflowTask` method is its notification handler. A user task of a claimed process needs one, as in VanillaBP 1, or `implemented-externally: true` where a task list handles it ([a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)) |
 | message catch event, message boundary event, receive task | the message name | nothing else has to be modelled: the adapter correlates by business key |
 | message start event | the message name | `startWorkflowByMessage` starts only the process of its own `ProcessService`, see [A message starts its own process](#a-message-starts-its-own-process) |
@@ -537,6 +537,59 @@ workflow aggregate is the source of truth, not the process variables:
   delivery. A boundary of
   [`@WorkflowTask(version = ...)`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process)
   may also name the model's `camunda:versionTag`.
+
+### Events which throw a message
+
+A `@WorkflowTask` method can serve a message throw event and a message end event. In the Camunda Modeler, select the
+event and set its **Implementation**, as you do at a service task. The modeler writes it on the message event
+definition inside of the event.
+
+```xml
+<bpmn:intermediateThrowEvent id="InformTheCustomer">
+  <bpmn:messageEventDefinition messageRef="CustomerInformed" camunda:delegateExpression="${informTheCustomer}" />
+</bpmn:intermediateThrowEvent>
+```
+
+```java
+@WorkflowTask
+public void informTheCustomer(
+    final Order order) {
+
+  mails.send(order.getCustomer());
+
+}
+```
+
+Everything a method can do at a service task works at both events. It may keep the event open with `@TaskId`. It hears
+about a cancelation with `@TaskEvent`. It may ask for the round of a multi-instance subprocess around the event. The
+event runs in a job and a transaction of its own, so a failure behind it does not send the message again.
+
+A `TaskException` needs a place which catches it. An event cannot have a boundary event. So put the event into a
+subprocess with an error boundary event, or add an event subprocess which starts with the error. An error nobody
+catches [ends the workflow](Deviations#an-error-nobody-catches-ends-the-workflow-as-completed).
+
+`@WorkflowTask(id = "...")` takes the id of the event, not the id of its message event definition.
+
+An event with an expression needs a method, like a service task. If a bean of yours serves it on purpose, say so. Then
+the engine calls the bean:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    <workflow-module-id>:
+      workflows:
+        <bpmn-process-id>:
+          tasks:
+            InformTheCustomer:
+              implemented-externally: true
+```
+
+An event without an implementation throws nothing, and the workflow passes it. An event with a **Java class** or a
+connector belongs to the engine. Neither needs a method.
+
+**Coming from 2.0?** Version 2.0 did not read these events. If an expression of yours names a bean at such an event,
+the first start of 2.1 ends, names the event and shows the line to add. A send task you drew instead of an event may
+stay.
 
 ### A message starts its own process
 

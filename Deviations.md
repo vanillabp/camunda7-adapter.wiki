@@ -7,7 +7,6 @@ describes it. An engine on its own datasource is not a deviation but a documente
 [Configuration](Configuration#choosing-the-datasource).
 
 1. [External tasks are not supported](#external-tasks-are-not-supported)
-1. [An event which throws a message has no method in 2.0](#an-event-which-throws-a-message-has-no-method-in-20)
 1. [A job due later waits for the next acquisition cycle](#a-job-due-later-waits-for-the-next-acquisition-cycle)
 1. [A timer without a zone counts in the JVM's zone](#a-timer-without-a-zone-counts-in-the-jvms-zone)
 1. [An error nobody catches ends the workflow as completed](#an-error-nobody-catches-ends-the-workflow-as-completed)
@@ -24,9 +23,9 @@ describes it. An engine on its own datasource is not a deviation but a documente
 
 ## External tasks are not supported
 
-This adapter does not serve a service task wired by `camunda:topic`. It delivers tasks through the engine's own
-execution, not through the external-task API. Asynchronous work does not need that API. A `@TaskId` method leaves
-the task open, and `ProcessService#completeTask` completes it later. Such a task is wired by
+This adapter does not serve a service task or a message event wired by `camunda:topic`. It delivers tasks through
+the engine's own execution, not through the external-task API. Asynchronous work does not need that API. A `@TaskId`
+method leaves the task open, and `ProcessService#completeTask` completes it later. Such a task is wired by
 `camunda:delegateExpression`. For an engine which can only be reached over its REST API, a separate adapter
 `camunda7-external` is planned.
 
@@ -37,29 +36,6 @@ task, named by its element id or its topic
 If such a task is in a version the engine ALREADY holds, the adapter only logs a warning which names the version.
 That model is only read, and nobody can change it any more.
 [Details](https://github.com/vanillabp/camunda7-adapter/blob/main/README.md#external-tasks)
-
-## An event which throws a message has no method in 2.0
-
-In VanillaBP 1 a `@WorkflowTask` method could serve a message throw event and a message end event, like a service
-task. Version 2.0 does not read these events. If a method of yours names one, the application does not start. The
-message says that the method matches no task, and it does not mention the event. Version 2.1 serves these events
-again, as version 1 did.
-
-Until then, use a send task instead of the event:
-
-- In place of a message throw event, draw a send task with the same **Expression** or **Delegate expression**.
-- In place of a message end event, draw such a send task and a plain end event behind it.
-
-Your method stays as it is if it names the task definition. If it names the event by its id, give it the id of the
-send task.
-
-The new model does not reach workflows which are already running. They stay on the version they were started with. In
-2.0 they stop with an incident at such an event. So if you come from version 1 and such workflows are still running,
-wait for 2.1.
-
-An event whose expression names a Spring bean of yours works in 2.0. The engine calls the bean itself. Such an event
-needs flags for its transaction, see
-[Transaction boundaries you have to model in 2.0](Home#transaction-boundaries-you-have-to-model-in-20).
 
 ## A job due later waits for the next acquisition cycle
 
